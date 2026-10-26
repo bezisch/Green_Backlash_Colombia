@@ -1,6 +1,6 @@
 ##################################################################################
 #       Green Backlash in Colombia: Municipality-Year Energy & Mining Panel
-#       Master R Script to Create a Harmonized Panel (2018–2026)
+#       Master R Script to Create a Harmonized Panel (2014–2026)
 #
 #       Authors: Brigitte Castañeda & Antigravity
 #       Date: October 2026
@@ -12,8 +12,8 @@
 #       - data/energy_mining/solar/Proyectos de generación solar (XM).csv
 #
 #       Outputs:
-#       - data/energy_mining/processed/municipality_year_energy_mining_panel_2018_2026.csv
-#       - data/energy_mining/processed/municipality_year_energy_mining_panel_2018_2026.rds
+#       - data/energy_mining/processed/municipality_year_energy_mining_panel_2014_2026.csv
+#       - data/energy_mining/processed/municipality_year_energy_mining_panel_2014_2026.rds
 #################################################################################
 
 library(readr)
@@ -40,7 +40,7 @@ clean_num <- function(x) {
   return(as.numeric(x))
 }
 
-cat("=== 1. BUILDING BALANCED MUNICIPALITY-YEAR GRID (2018-2026) ===\n")
+cat("=== 1. BUILDING BALANCED MUNICIPALITY-YEAR GRID (2014-2026) ===\n")
 geo_path <- "data/electoral/processed/colombia_municipios.geojson"
 geo <- st_read(geo_path, quiet = TRUE)
 
@@ -56,21 +56,21 @@ geo_muns <- geo %>%
   ) %>% 
   distinct(dane_code, .keep_all = TRUE)
 
-years <- 2018:2026
+years <- 2014:2026
 panel_base <- expand_grid(dane_code = geo_muns$dane_code, year = years) %>%
   left_join(geo_muns %>% select(dane_code, dept_code, dept_name, mun_name), by = "dane_code")
 
 cat("Base Grid Created: ", nrow(panel_base), " rows (", n_distinct(panel_base$dane_code), " municipalities x ", length(years), " years)\n", sep="")
 
 # -----------------------------------------------------------------------------
-# 2. MINING DATA (ANM 2018-2026)
+# 2. MINING DATA (ANM 2014-2026)
 # -----------------------------------------------------------------------------
 cat("\n=== 2. PROCESSING MINING DATA (ANM) ===\n")
 anm_path <- "data/energy_mining/all_minerals/ANM_Volúmen_de_Explotación_de_Minerales_Asociados_a_Pagos_de_Regalías_20260702.csv"
 minerals <- read_csv(anm_path, show_col_types = FALSE)
 
 minerals_clean <- minerals %>%
-  filter(`Año Liquidado` >= 2018 & `Año Liquidado` <= 2026) %>%
+  filter(`Año Liquidado` >= 2014 & `Año Liquidado` <= 2026) %>%
   mutate(
     dane_code = sprintf("%05d", as.integer(`Codigo DANE`)),
     year = as.integer(`Año Liquidado`),
@@ -97,7 +97,7 @@ mining_agg <- minerals_clean %>%
   mutate(mining_has_activity = ifelse(mining_royalties_total_cop > 0 | mining_vol_coal_ton > 0 | mining_vol_gold_g > 0, 1, 0))
 
 # -----------------------------------------------------------------------------
-# 3. OIL AND GAS DATA (ANH CONSOLIDADO 2018-2026)
+# 3. OIL AND GAS DATA (ANH CONSOLIDADO 2014-2026)
 # -----------------------------------------------------------------------------
 cat("\n=== 3. PROCESSING OIL & GAS DATA (ANH CONSOLIDADO) ===\n")
 oilgas_path <- "data/energy_mining/oil_gas/Consolidación_de_liquidación_de_regalías_por_campo_20260702.csv.gz"
@@ -105,7 +105,7 @@ oilgas <- read_csv(oilgas_path, show_col_types = FALSE)
 
 # Normalize department and municipality names
 oilgas_clean <- oilgas %>%
-  filter(Año >= 2018 & Año <= 2026) %>%
+  filter(Año >= 2014 & Año <= 2026) %>%
   mutate(
     dept_norm = case_when(
       clean_string(Departamento) == "guajira" ~ "la guajira",
@@ -129,9 +129,10 @@ oilgas_clean <- oilgas %>%
 
 # Compute annual average TRM (exchange rate USD/COP)
 trm_annual <- oilgas %>%
-  filter(Año >= 2018 & Año <= 2026 & !is.na(TrmPromedio) & TrmPromedio > 0) %>%
+  mutate(trm_num = clean_num(TrmPromedio)) %>%
+  filter(Año >= 2014 & Año <= 2026 & !is.na(trm_num) & trm_num > 0) %>%
   group_by(year = as.integer(Año)) %>%
-  summarise(trm_avg = mean(TrmPromedio, na.rm = TRUE), .groups = "drop")
+  summarise(trm_avg = mean(trm_num, na.rm = TRUE), .groups = "drop")
 
 oilgas_agg <- oilgas_clean %>%
   filter(!is.na(dane_code)) %>%
@@ -257,8 +258,8 @@ cat("Final Panel Columns:", ncol(panel), "\n")
 output_dir <- "data/energy_mining/processed"
 if (!dir.exists(output_dir)) dir.create(output_dir, recursive = TRUE)
 
-csv_out <- file.path(output_dir, "municipality_year_energy_mining_panel_2018_2026.csv")
-rds_out <- file.path(output_dir, "municipality_year_energy_mining_panel_2018_2026.rds")
+csv_out <- file.path(output_dir, "municipality_year_energy_mining_panel_2014_2026.csv")
+rds_out <- file.path(output_dir, "municipality_year_energy_mining_panel_2014_2026.rds")
 
 write_csv(panel, csv_out)
 saveRDS(panel, rds_out)

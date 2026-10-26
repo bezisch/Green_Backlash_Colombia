@@ -1,6 +1,6 @@
 ##################################################################################
 #       Green Backlash in Colombia: Municipality-Year Energy & Mining Panel
-#       Master Python Script to Create a Harmonized Panel (2018–2026)
+#       Master Python Script to Create a Harmonized Panel (2014–2026)
 #
 #       Authors: Brigitte Castañeda & Antigravity
 #       Date: October 2026
@@ -12,7 +12,7 @@
 #       - data/energy_mining/solar/Proyectos de generación solar (XM).csv
 #
 #       Outputs:
-#       - data/energy_mining/processed/municipality_year_energy_mining_panel_2018_2026.csv
+#       - data/energy_mining/processed/municipality_year_energy_mining_panel_2014_2026.csv
 #################################################################################
 
 import os
@@ -63,8 +63,8 @@ def main():
     geo_df = pd.DataFrame(muns_list).drop_duplicates(subset=['dane_code'])
     print(f"Geojson master municipalities count: {len(geo_df)}")
 
-    # Create balanced grid 2018-2026
-    years = list(range(2018, 2027))
+    # Create balanced grid 2014-2026
+    years = list(range(2014, 2027))
     grid_rows = []
     for _, row in geo_df.iterrows():
         for yr in years:
@@ -80,6 +80,7 @@ def main():
 
     # TRM Annual Map
     trm_map = {
+        2014: 2005.4, 2015: 2736.3, 2016: 3054.1, 2017: 2944.3,
         2018: 2958.2, 2019: 3280.2, 2020: 3688.1, 2021: 3744.1,
         2022: 4255.4, 2023: 4310.1, 2024: 4073.3, 2025: 4055.3, 2026: 3693.3
     }
@@ -89,11 +90,11 @@ def main():
     print("\n=== 2. PROCESSING MINING ANM ===")
     anm_path = os.path.join(base_dir, "data/energy_mining/all_minerals/ANM_Volúmen_de_Explotación_de_Minerales_Asociados_a_Pagos_de_Regalías_20260702.csv")
     minerals_df = pd.read_csv(anm_path, dtype={'Codigo DANE': str})
-    minerals_df = minerals_df[(minerals_df['Año Liquidado'] >= 2018) & (minerals_df['Año Liquidado'] <= 2026)].copy()
+    minerals_df = minerals_df[(minerals_df['Año Liquidado'] >= 2014) & (minerals_df['Año Liquidado'] <= 2026)].copy()
     
     minerals_df['dane_code'] = minerals_df['Codigo DANE'].str.strip().str.zfill(5)
     minerals_df['year'] = minerals_df['Año Liquidado'].astype(int)
-    minerals_df['regalias_cop'] = minerals_df['Regalías pagadas'].fillna(0.0)
+    minerals_df['regalias_cop'] = minerals_df['Regalías pagadas'].apply(clean_num)
     minerals_df['volumen_num'] = minerals_df['Volúmenes de explotación'].apply(clean_num)
     minerals_df['recurso'] = minerals_df['Recurso Natural'].astype(str).str.strip().str.upper()
 
@@ -132,7 +133,7 @@ def main():
     print("\n=== 3. PROCESSING OIL AND GAS ===")
     oilgas_path = os.path.join(base_dir, "data/energy_mining/oil_gas/Consolidación_de_liquidación_de_regalías_por_campo_20260702.csv.gz")
     oilgas_df = pd.read_csv(oilgas_path, compression='gzip')
-    oilgas_df = oilgas_df[(oilgas_df['Año'] >= 2018) & (oilgas_df['Año'] <= 2026)].copy()
+    oilgas_df = oilgas_df[(oilgas_df['Año'] >= 2014) & (oilgas_df['Año'] <= 2026)].copy()
 
     # Map names
     geo_lookup = geo_df[['dane_code', 'dept_clean', 'mun_clean']].drop_duplicates()
@@ -160,6 +161,8 @@ def main():
 
     oilgas_mapped = oilgas_df.merge(geo_lookup, on=['dept_clean', 'mun_clean'], how='inner')
     oilgas_mapped['year'] = oilgas_mapped['Año'].astype(int)
+    oilgas_mapped['ProdGravableBlsKpc'] = oilgas_mapped['ProdGravableBlsKpc'].apply(clean_num)
+    oilgas_mapped['RegaliasCOP'] = oilgas_mapped['RegaliasCOP'].apply(clean_num)
 
     def get_oilgas_aggs(df_group):
         oil_mask = df_group['TipoHidrocarburo'] == 'O'
@@ -240,7 +243,7 @@ def main():
 
     output_dir = os.path.join(base_dir, "data/energy_mining/processed")
     os.makedirs(output_dir, exist_ok=True)
-    out_csv = os.path.join(output_dir, "municipality_year_energy_mining_panel_2018_2026.csv")
+    out_csv = os.path.join(output_dir, "municipality_year_energy_mining_panel_2014_2026.csv")
     final_panel.to_csv(out_csv, index=False, encoding='utf-8')
     print(f"\nFinal Panel saved to: {out_csv}")
     print(f"Shape: {final_panel.shape}")

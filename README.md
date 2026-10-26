@@ -7,12 +7,29 @@ repo to analyse green voting backlash in Colombia, 2022-2026
 |---|---|---|
 | 2026 primera vuelta results | Registraduría Nacional | Brigitte |
 | 2022 election results | Registraduría Nacional | Lotti |
-| Coal/minerals production (monthly, municipio) | Agencia Nacional de Minería | Brigitte | until 2026
-| Oil & gas fields | ANH | Brigitte | until 2026
-| Solar energy | UPME | Brigitte |
+| 2014 election results | Registraduría Nacional | Lotti | Parallel trends analysis |
+| Coal/minerals production (monthly, municipio) | Agencia Nacional de Minería | Brigitte | 2012–2026 |
+| Oil & gas fields and royalties | ANH | Brigitte | 2010–2026 |
+| Solar energy (generation projects & capacity) | XM (Sinergox) | Brigitte | 2019–2026 |
 | Party manifestos 2022/2026 | — | Brigitte/Lotti |
 | PILA (labor market) | MinTrabajo | TBC – VPN required |
 | Armed groups presence | — | TBC |
+
+## Harmonized Energy & Mining Municipality-Year Panel (2014–2026)
+
+Master scripts:
+- `code/cleaning/create_energy_mining_panel.py`
+- `code/cleaning/create_energy_mining_panel.R`
+
+Constructs a balanced panel of 1,122 municipalities across 13 years (2014–2026; N = 14,586) integrating:
+1. **Mining (ANM):** Royalties (COP/USD) and production volumes (coal, gold, nickel, copper, emeralds, platinum, other minerals).
+2. **Oil & Gas (ANH):** Gravable production (oil bbl, gas kpc, total BOE), royalties (COP/USD), and active fields count.
+3. **Solar Energy (XM):** New and cumulative solar projects and net effective capacity (MW) by municipality-year.
+4. **Exchange rate (TRM):** Annual average TRM to convert royalties to USD.
+
+Outputs:
+- `data/energy_mining/processed/municipality_year_energy_mining_panel_2014_2026.csv`
+- `data/energy_mining/processed/municipality_year_energy_mining_panel_2014_2026.rds`
 
 ## Climate salience in manifestos
 
